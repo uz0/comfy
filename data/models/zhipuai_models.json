@@ -1,0 +1,63 @@
+{
+    "provider": "zhipuai",
+    "last_updated": "2024-12-19",
+    "models": [
+        {
+            "id": "cogview-4-250304",
+            "name": "CogView-4",
+            "type": "image",
+            "capabilities": ["text_to_image", "high_quality"],
+            "max_size": "2048x2048",
+            "pricing": {
+                "standard": 0.02,
+                "hd": 0.04
+            }
+        },
+        {
+            "id": "glm-4",
+            "name": "GLM-4",
+            "type": "chat",
+            "capabilities": ["text", "vision", "function_calling"],
+            "context_window": 128000,
+            "pricing": {
+                "input_1k": 0.001,
+                "output_1k": 0.002
+            }
+        },
+        {
+            "id": "glm-4.5",
+            "name": "GLM-4.5",
+            "type": "chat",
+            "capabilities": ["text", "vision", "reasoning"],
+            "context_window": 128000,
+            "pricing": {
+                "input_1k": 0.0015,
+                "output_1k": 0.003
+            }
+        },
+        {
+            "id": "glm-4.6",
+            "name": "GLM-4.6",
+            "type": "chat",
+            "capabilities": ["text", "vision", "reasoning", "web_search"],
+            "context_window": 128000,
+            "features": ["thinking_mode", "web_search"],
+            "pricing": {
+                "input_1k": 0.002,
+                "output_1k": 0.004
+            }
+        },
+        {
+            "id": "glm-4.6v",
+            "name": "GLM-4.6V (Vision)",
+            "type": "chat",
+            "capabilities": ["text", "vision", "image_understanding", "reasoning"],
+            "context_window": 8192,
+            "max_images": 5,
+            "pricing": {
+                "input_1k": 0.0025,
+                "output_1k": 0.005
+            }
+        }
+    ]
+}

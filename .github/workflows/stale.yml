@@ -1,0 +1,58 @@
+name: Mark Stale Issues and PRs
+
+on:
+  schedule:
+    # Run daily at 09:00 UTC
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Mark stale issues and PRs
+      uses: actions/stale@v8
+      with:
+        repo-token: ${{ secrets.GITHUB_TOKEN }}
+        # Issue configuration
+        stale-issue-message: |
+          👋 This issue has been inactive for 30 days. It will be closed in 5 days if there's no further activity.
+
+          To keep it open:
+          - Add a comment with updates
+          - Add more information
+          - Mark it as "no-stale" if it's still relevant
+
+          📚 Need help? Check our [documentation](https://github.com/uz0-dev/uz0-comfy/wiki) or [CONTRIBUTING.md](https://github.com/uz0-dev/uz0-comfy/blob/main/CONTRIBUTING.md)
+        stale-issue-label: 'stale'
+        exempt-issue-labels: 'no-stale,bug,enhancement,pinned,security'
+        days-before-issue-stale: 30
+        days-before-issue-close: 5
+
+        # PR configuration
+        stale-pr-message: |
+          👋 This pull request has been inactive for 14 days. It will be closed in 7 days if there's no further activity.
+
+          To keep it open:
+          - Address review feedback
+          - Update the PR with changes
+          - Add a comment with status updates
+          - Mark it as "no-stale" if it's still being worked on
+
+          🧪 Need help with testing? Check our [development guide](https://github.com/uz0-dev/uz0-comfy/blob/main/CONTRIBUTING.md#development-workflow)
+        stale-pr-label: 'stale'
+        exempt-pr-labels: 'no-stale,wip,draft,security'
+        days-before-pr-stale: 14
+        days-before-pr-close: 7
+
+        # General configuration
+        operations-per-run: 100
+        delete-branch: false
+
+        # Labels to apply when closing
+        close-issue-label: 'inactive'
+        close-pr-label: 'inactive'
