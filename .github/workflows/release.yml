@@ -57,13 +57,11 @@ jobs:
         echo "$CHANGELOG" >> $GITHUB_OUTPUT
         echo "EOF" >> $GITHUB_OUTPUT
 
-    - name: Create Release
-      uses: actions/create-release@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Create Release and Upload Assets
+      uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ github.ref }}
-        release_name: Release ${{ steps.release_notes.outputs.version }}
+        name: Release ${{ steps.release_notes.outputs.version }}
         body: |
           ## Release ${{ steps.release_notes.outputs.version }}
 
@@ -76,15 +74,9 @@ jobs:
 
           ### What's Changed
           - See commit history for detailed changes
+        files: |
+          ./dist/*
         draft: false
         prerelease: false
-
-    - name: Upload Release Assets
-      uses: actions/upload-release-asset@v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ steps.create_release.outputs.upload_url }}
-        asset_path: ./dist/
-        asset_name: uz0-comfy-${{ steps.release_notes.outputs.version }}.tar.gz
-        asset_content_type: application/gzip

@@ -16,7 +16,7 @@ class UZ0PromptTemplate:
     RETURN_TYPES = ("STRING", "STRING", "STRING")
     RETURN_NAMES = ("prompt", "info", "help")
     FUNCTION = "load_template"
-    INPUT_IS_LIST = True
+    INPUT_IS_LIST = False
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -51,7 +51,7 @@ class UZ0PromptTemplate:
             prompts_dir = (
                 Path(__file__).parent.parent.parent / "data" / "prompts"
             )
-        except:
+        except (NameError, AttributeError, OSError) as e:
             prompts_dir = Path("data/prompts")
 
         # Find all .txt files
@@ -151,7 +151,7 @@ TIPS:
                 for line in additional_vars.strip().split("\n"):
                     if "=" in line:
                         key, value = line.split("=", 1)
-                        substitutions[key.strip().upper()] = value.strip()
+                        substitutions[key.strip()] = value.strip()
 
             # Count variables before substitution
             variables_found = []
@@ -239,7 +239,7 @@ TIPS:
 
             if template_path.exists():
                 return template_path
-        except:
+        except (TypeError, ValueError, OSError, FileNotFoundError):
             pass
 
         return None

@@ -93,7 +93,7 @@ app.registerExtension({
         nodeType.prototype._applyUZ0Styling = function() {
             // Add custom class for CSS targeting
             if (this.constructor?.name) {
-                this.constructor.name = `uz0_${this.constructor.name}`;
+                this.constructor._uz0Name = `uz0_${this.constructor.name}`;
             }
 
             // Style specific inputs if enhancement is enabled

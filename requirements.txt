@@ -13,12 +13,4 @@ zhipuai>=2.0.0
 # Utilities
 python-dotenv>=1.0.0
 
-# Optional: For enhanced image processing
-opencv-python>=4.8.0; extra == "enhanced"
-
-# Optional: For advanced prompt processing
-tiktoken>=0.5.0; extra == "advanced"
-
-# Optional: For development/testing
-pytest>=7.0.0; extra == "dev"
-pytest-asyncio>=0.21.0; extra == "dev"
+# Optional dependencies moved to pyproject.toml

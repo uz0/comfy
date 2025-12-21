@@ -94,8 +94,11 @@ TIPS:
                 [image_1, image_2, image_3, image_4, image_5], 1
             ):
                 if img is not None:
-                    all_images.append(img)
-                    trouble.info(f"Added image_{i} to batch")
+                    # Convert tensor to PIL image for consistency
+                    pil_img = tensor_to_pil(img)
+                    if pil_img:  # tensor_to_pil returns a list
+                        all_images.extend(pil_img)
+                        trouble.info(f"Added image_{i} to batch")
 
             # Add batch images
             if image_batch is not None:

@@ -2,6 +2,8 @@
 Custom exceptions for uz0/comfy nodes
 """
 
+from typing import Optional
+
 
 class UZ0Error(Exception):
     """Base exception for uz0/comfy nodes"""
@@ -13,7 +15,7 @@ class APIError(UZ0Error):
     """Exception raised for API-related errors"""
 
     def __init__(
-        self, message: str, status_code: int = None, response_data: dict = None
+        self, message: str, status_code: Optional[int] = None, response_data: Optional[dict] = None
     ):
         super().__init__(message)
         self.status_code = status_code
@@ -35,8 +37,14 @@ class ConfigurationError(UZ0Error):
 class RateLimitError(APIError):
     """Exception raised when API rate limit is exceeded"""
 
-    def __init__(self, message: str, retry_after: float = None):
-        super().__init__(message)
+    def __init__(
+        self,
+        message: str,
+        status_code: Optional[int] = None,
+        response_data: Optional[dict] = None,
+        retry_after: Optional[float] = None
+    ):
+        super().__init__(message, status_code=status_code, response_data=response_data)
         self.retry_after = retry_after
 
 
@@ -49,6 +57,6 @@ class AuthenticationError(APIError):
 class ContentFilterError(UZ0Error):
     """Exception raised when content is filtered by safety systems"""
 
-    def __init__(self, message: str, filter_level: int = None):
+    def __init__(self, message: str, filter_level: Optional[int] = None):
         super().__init__(message)
         self.filter_level = filter_level

@@ -3,6 +3,7 @@ Cost estimation for API calls with currency conversion.
 """
 
 import json
+import threading
 from pathlib import Path
 from typing import Dict
 
@@ -18,21 +19,33 @@ class CostEstimator:
     """
 
     _instance = None
+    _lock = threading.Lock()
 
     def __new__(cls):
+        # Double-checked locking pattern for thread safety
         if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._load_pricing()
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._load_pricing()
         return cls._instance
 
     def _load_pricing(self):
         pricing_file = Path(__file__).parent.parent / "data" / "pricing.json"
         if pricing_file.exists():
-            with open(pricing_file, "r") as f:
-                self.pricing = json.load(f)
+            try:
+                with open(pricing_file, "r", encoding="utf-8") as f:
+                    self.pricing = json.load(f)
+            except (json.JSONDecodeError, OSError) as e:
+                print(f"[uz0] Error loading pricing file: {e}")
+                print("[uz0] Using default pricing configuration")
+                self.pricing = self._default_pricing()
         else:
             self.pricing = self._default_pricing()
 
+        # Exchange rates last updated: 2024-12-21
+        # Source: Approximate market rates as of Dec 2024
+        # These rates should be periodically updated via external API in production
         self.exchange_rates = {
             "USD": 1.0,
             "EUR": 0.92,

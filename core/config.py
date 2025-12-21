@@ -124,7 +124,7 @@ class APIKeyManager:
         if settings_key and self._validate_key_format(provider, settings_key):
             return settings_key.strip()
 
-        raise Exception(
+        raise ValidationError(
             f"No valid API key found for {provider}. "
             f"Set environment variable (e.g., OPENAI_API_KEY) "
             f"or provide key in node."
@@ -169,17 +169,21 @@ class APIKeyManager:
         """Internal instance method for config summary"""
         summary = {}
         for provider, config in PROVIDERS.items():
-            has_key = bool(self.get_key(provider) if os.environ.get(config.env_var_names[0]) else False)
+            has_key = False
+            key_preview = None
+            try:
+                key = self.get_key(provider)
+                has_key = True
+                key_preview = mask_api_key(key)
+            except Exception:
+                pass
+
             summary[provider] = {
                 "name": config.name,
                 "endpoint": config.default_api_base,
                 "env_vars": config.env_var_names,
                 "has_key": has_key,
-                "key_preview": (
-                    mask_api_key(os.environ.get(config.env_var_names[0], ""))
-                    if has_key
-                    else None
-                ),
+                "key_preview": key_preview,
             }
         return summary
 
@@ -253,7 +257,8 @@ class APIKeyManager:
                         settings_key = self._comfyui_settings.get(f"{provider}_api_key")
                         if settings_key and self._validate_key_format(provider, settings_key):
                             providers[provider] = True
-                            break
+                        else:
+                            providers[provider] = False
                 else:
                     providers[provider] = False
             except Exception:

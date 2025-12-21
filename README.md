@@ -49,8 +49,8 @@
 2. **Manual Installation**
    ```bash
    cd ComfyUI/custom_nodes
-   git clone https://github.com/uz0-dev/uz0-comfy.git
-   cd uz0-comfy
+   git clone https://github.com/uz0/comfy.git
+   cd comfy
    pip install -r requirements.txt
    ```
 
@@ -218,7 +218,7 @@ Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md)
 ### Development Setup
 
 ```bash
-git clone https://github.com/uz0-dev/uz0-comfy.git
+git clone https://github.com/uz0/comfy.git
 cd uz0-comfy
 pip install -e ".[dev]"
 pytest
@@ -237,7 +237,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- **GitHub Issues**: [Report bugs and request features](https://github.com/uz0-dev/uz0-comfy/issues)
+- **GitHub Issues**: [Report bugs and request features](https://github.com/uz0/comfy/issues)
 - **Discord**: [Join our community](https://discord.gg/uz0)
 - **Documentation**: [Full documentation](https://uz0-comfy.readthedocs.io)
 

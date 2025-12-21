@@ -11,6 +11,7 @@ Features:
 """
 
 import json
+import time
 import warnings
 from io import BytesIO
 from typing import Any, Dict, Optional, Tuple
@@ -19,8 +20,8 @@ import requests
 import torch
 from PIL import Image
 
-from ...core.api_client import retry_on_failure, validate_input
-from ...core.config import APIKeyManager
+from ...core.api_client import validate_input
+from ...core.config import api_key_manager
 from ...core.exceptions import APIError, ContentFilterError, ValidationError
 from ...core.image_utils import ImageConverter
 
@@ -128,13 +129,11 @@ class CogViewNode:
     CATEGORY = "uz0/API Image"
 
     @validate_input(
-        required_fields=["user_prompt"],
         validators={
             "user_prompt": lambda x: x.strip() if x else "",
             "system_prompt": lambda x: x.strip() if x else "",
         },
     )
-    @retry_on_failure(max_retries=2, delay=1.0)
     def generate(
         self,
         user_prompt: str,
@@ -174,8 +173,8 @@ class CogViewNode:
         """
         # Get API configuration
         try:
-            api_key = APIKeyManager.get_key("zhipu", api_key)
-            api_base = APIKeyManager.get_endpoint("zhipu", api_base)
+            api_key = api_key_manager.get_key("zhipuai", api_key)
+            api_base = api_key_manager.get_endpoint("zhipuai", api_base)
         except Exception as e:
             raise ValidationError(f"API configuration error: {str(e)}")
 
@@ -246,6 +245,7 @@ class CogViewNode:
 
         # Make request with retry logic
         last_error = None
+        result = None
         for attempt in range(max_retries):
             try:
                 response = requests.post(
@@ -265,7 +265,8 @@ class CogViewNode:
                     retry_after = float(
                         response.headers.get("Retry-After", 30)
                     )
-                    warnings.warn(f"Rate limited, waiting {retry_after}s")
+                    warnings.warn(f"Rate limited, waiting {retry_after}s", stacklevel=2)
+                    time.sleep(retry_after)
                     continue
                 elif response.status_code >= 500:
                     last_error = APIError(
@@ -292,7 +293,7 @@ class CogViewNode:
                 last_error = APIError(f"Request failed: {str(e)}")
                 continue
 
-        if "last_error" in locals() and last_error:
+        if last_error:
             raise last_error
 
         # Parse response
@@ -319,8 +320,9 @@ class CogViewNode:
 
             # Ensure correct dimensions
             if img.size != (w, h):
+                orig_size = img.size
                 img = img.resize((w, h), Image.LANCZOS)
-                warnings.warn(f"Image resized from {img.size} to ({w}, {h})")
+                warnings.warn(f"Image resized from {orig_size} to ({w}, {h})")
 
             # Convert to ComfyUI tensor
             tensor = ImageConverter.pil_to_tensor([img])

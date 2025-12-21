@@ -63,6 +63,7 @@ class TroubleCollector:
                     cls._instance = super().__new__(cls)
                     cls._instance._entries: List[TroubleEntry] = []
                     cls._instance._min_level = Severity.INFO.level
+                    cls._instance._instance_lock = threading.Lock()
         return cls._instance
 
     def log(
@@ -76,9 +77,10 @@ class TroubleCollector:
         if severity.level < self._min_level:
             return
 
-        self._entries.append(
-            TroubleEntry(severity=severity, message=message, context=context)
-        )
+        with self._instance_lock:
+            self._entries.append(
+                TroubleEntry(severity=severity, message=message, context=context)
+            )
 
         if also_print:
             ctx = f"[{context}] " if context else ""
@@ -101,23 +103,26 @@ class TroubleCollector:
 
     def get_report(self) -> str:
         """Get formatted report string."""
-        if not self._entries:
-            return "✅ No issues"
+        with self._instance_lock:
+            if not self._entries:
+                return "✅ No issues"
 
-        lines = []
-        for entry in self._entries:
-            if entry.severity.level >= Severity.INFO.level:
-                ctx = f"[{entry.context}] " if entry.context else ""
-                lines.append(f"{entry.severity.emoji} {ctx}{entry.message}")
+            lines = []
+            for entry in self._entries:
+                if entry.severity.level >= Severity.INFO.level:
+                    ctx = f"[{entry.context}] " if entry.context else ""
+                    lines.append(f"{entry.severity.emoji} {ctx}{entry.message}")
 
-        return "\n".join(lines) if lines else "✅ No issues"
+            return "\n".join(lines) if lines else "✅ No issues"
 
     def has_errors(self) -> bool:
-        return any(e.severity == Severity.ERROR for e in self._entries)
+        with self._instance_lock:
+            return any(e.severity == Severity.ERROR for e in self._entries)
 
     def clear(self):
         """Clear all entries. Call at start of each node execution."""
-        self._entries.clear()
+        with self._instance_lock:
+            self._entries.clear()
 
 
 # Singleton instance

@@ -6,7 +6,7 @@ Thank you for your interest in contributing to uz0/comfy! This guide will help y
 
 ```
 .
-├── __init__.py                    # Main package registration (NEVER MODIFY)
+├── __init__.py                    # Main package registration (modify only when adding/removing nodes)
 ├── server.py                      # ComfyUI server endpoints
 ├── pyproject.toml                  # Package configuration (USE WITH CARE)
 ├── requirements.txt                # Dependencies (SUBMIT PR FOR CHANGES)
@@ -319,7 +319,8 @@ make build
 {
   "python.defaultInterpreterPath": "./venv/bin/python",
   "python.linting.enabled": true,
-  "python.linting.pylintEnabled": true,
+  "python.linting.flake8Enabled": true,
+  "python.linting.pylintEnabled": false,
   "python.formatting.provider": "black"
 }
 ```

@@ -27,7 +27,7 @@ jobs:
           - Add more information
           - Mark it as "no-stale" if it's still relevant
 
-          📚 Need help? Check our [documentation](https://github.com/uz0-dev/uz0-comfy/wiki) or [CONTRIBUTING.md](https://github.com/uz0-dev/uz0-comfy/blob/main/CONTRIBUTING.md)
+          📚 Need help? Check our [documentation](https://github.com/uz0/comfy/wiki) or [CONTRIBUTING.md](https://github.com/uz0/comfy/blob/main/CONTRIBUTING.md)
         stale-issue-label: 'stale'
         exempt-issue-labels: 'no-stale,bug,enhancement,pinned,security'
         days-before-issue-stale: 30
@@ -43,7 +43,7 @@ jobs:
           - Add a comment with status updates
           - Mark it as "no-stale" if it's still being worked on
 
-          🧪 Need help with testing? Check our [development guide](https://github.com/uz0-dev/uz0-comfy/blob/main/CONTRIBUTING.md#development-workflow)
+          🧪 Need help with testing? Check our [development guide](https://github.com/uz0/comfy/blob/main/CONTRIBUTING.md#development-workflow)
         stale-pr-label: 'stale'
         exempt-pr-labels: 'no-stale,wip,draft,security'
         days-before-pr-stale: 14

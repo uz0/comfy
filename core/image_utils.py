@@ -156,7 +156,9 @@ class ImageConverter:
         """
         try:
             img_data = base64.b64decode(b64_string)
-            return Image.open(BytesIO(img_data))
+            img = Image.open(BytesIO(img_data))
+            # Auto-orient based on EXIF immediately after opening
+            return ImageOps.exif_transpose(img)
         except Exception as e:
             raise ValidationError(f"Invalid base64 image data: {str(e)}")
 
@@ -203,6 +205,10 @@ class ImageConverter:
         # Ensure dimensions are divisible by 8 (required by some APIs)
         new_w = (new_w // 8) * 8
         new_h = (new_h // 8) * 8
+
+        # Ensure dimensions never become zero
+        new_w = max(8, new_w)
+        new_h = max(8, new_h)
 
         return image.resize((new_w, new_h), Image.LANCZOS)
 
@@ -296,9 +302,6 @@ class ImageConverter:
 
             # Resize if needed
             img = ImageConverter.resize_for_api(img, provider)
-
-            # Auto-orient based on EXIF
-            img = ImageOps.exif_transpose(img)
 
             optimized.append(img)
 

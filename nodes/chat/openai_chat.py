@@ -13,6 +13,7 @@ Features:
 
 import base64
 import json
+import time
 import warnings
 from io import BytesIO
 from typing import Any, Dict, List, Optional, Tuple
@@ -188,7 +189,6 @@ class OpenAIChatNode:
     CATEGORY = "uz0/API Chat"
 
     @validate_input(
-        required_fields=["user_prompt"],
         validators={
             "user_prompt": lambda x: x.strip() if x else "",
             "system_prompt": lambda x: x.strip() if x else "",
@@ -196,7 +196,6 @@ class OpenAIChatNode:
             "tools_json": lambda x: x.strip() if x else "",
         },
     )
-    @retry_on_failure(max_retries=2, delay=1.0)
     def chat(
         self,
         user_prompt: str,
@@ -416,7 +415,8 @@ class OpenAIChatNode:
                     retry_after = float(
                         response.headers.get("Retry-After", 30)
                     )
-                    warnings.warn(f"Rate limited, waiting {retry_after}s")
+                    warnings.warn(f"Rate limited, waiting {retry_after}s", stacklevel=2)
+                    time.sleep(retry_after)
                     continue
                 elif response.status_code >= 500:
                     last_error = APIError(
@@ -443,7 +443,7 @@ class OpenAIChatNode:
                 last_error = APIError(f"Request failed: {str(e)}")
                 continue
 
-        if "last_error" in locals() and last_error:
+        if last_error:
             raise last_error
 
         # Parse response
@@ -468,7 +468,7 @@ class OpenAIChatNode:
             {
                 "role": "assistant",
                 "content": response_text,
-                "tool_calls": json.loads(tool_calls) if tool_calls else None,
+                "tool_calls": json.loads(tool_calls) if tool_calls and tool_calls.strip() != "[]" else None,
             }
         )
         updated_history = json.dumps(messages)

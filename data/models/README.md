@@ -29,18 +29,20 @@ Each model configuration should follow this JSON structure:
             "id": "model_id",
             "name": "Human Readable Name",
             "type": "image|chat",
-            "capabilities": ["text_to_image", "vision", etc.],
-            "max_size": "1024x1024",  // For image models
-            "context_window": 128000,  // For chat models
+            "capabilities": ["text_to_image", "vision"],
+            "max_size": "1024x1024",
+            "context_window": 128000,
             "pricing": {
-                "1024x1024": 0.040,  // For image models
-                "input_1k": 0.0025,   // For chat models
+                "1024x1024": 0.040,
+                "input_1k": 0.0025,
                 "output_1k": 0.01
             }
         }
     ]
 }
 ```
+
+**Note:** For image models, use the `max_size` field and `pricing` keys like "1024x1024". For chat models, use the `context_window` field and `pricing` keys like "input_1k" and "output_1k".
 
 ## Adding New Providers
 

@@ -27,7 +27,7 @@ app.registerExtension({
                     placeholder: `Enter your ${displayName} API key...`
                 },
                 tooltip: `API key for ${displayName}. You can also set the ${this._getEnvVarName(provider)} environment variable.`,
-                onChange: (value) => this._saveSetting({ [`${provider}_api_key`]: value })
+                onChange: (value) => this._saveSettings({ [`${provider}_api_key`]: value })
             });
 
             // Add API base URL setting for each provider
@@ -40,7 +40,7 @@ app.registerExtension({
                     placeholder: "Custom API endpoint (optional)"
                 },
                 tooltip: `Custom API endpoint for ${displayName}. Leave empty to use the default.`,
-                onChange: (value) => this._saveSetting({ [`${provider}_api_base`]: value })
+                onChange: (value) => this._saveSettings({ [`${provider}_api_base`]: value })
             });
         }
 
@@ -52,7 +52,7 @@ app.registerExtension({
             options: ["USD", "EUR", "CNY", "RUB", "GBP"],
             defaultValue: "USD",
             tooltip: "Default currency for cost estimation displays.",
-            onChange: (value) => this._saveSetting({ default_currency: value })
+            onChange: (value) => this._saveSettings({ default_currency: value })
         });
 
         app.ui.settings.addSetting({
@@ -61,7 +61,7 @@ app.registerExtension({
             type: "boolean",
             defaultValue: true,
             tooltip: "Show cost estimates for API calls in node outputs.",
-            onChange: (value) => this._saveSetting({ enable_cost_tracking: value })
+            onChange: (value) => this._saveSettings({ enable_cost_tracking: value })
         });
 
         app.ui.settings.addSetting({
@@ -73,11 +73,14 @@ app.registerExtension({
             max: 10,
             step: 1,
             tooltip: "Maximum number of retry attempts for failed API calls.",
-            onChange: (value) => this._saveSetting({ max_retry_attempts: parseInt(value) })
+            onChange: (value) => this._saveSettings({ max_retry_attempts: parseInt(value) })
         });
 
         // Load existing settings
         await this._loadSettings();
+
+        // Add custom section
+        this.addCustomSection();
     },
 
     async _loadSettings() {

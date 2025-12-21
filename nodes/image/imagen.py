@@ -18,7 +18,6 @@ from typing import Any, Dict, List, Optional, Tuple
 import google.generativeai as genai
 import requests
 import torch
-from google.api_core import retry
 from PIL import Image
 
 from ...core.api_client import retry_on_failure, validate_input
@@ -154,7 +153,6 @@ class ImagenNode:
             "number_of_images": lambda x: max(1, min(4, int(x))),
         },
     )
-    @retry_on_failure(max_retries=2, delay=2.0)
     def generate(
         self,
         user_prompt: str,
@@ -262,17 +260,30 @@ class ImagenNode:
             safety_filter_level, person_generation
         )
 
-        # Initialize model with retry configuration
-        @retry.Retry(
-            initial=1.0, maximum=60.0, multiplier=2.0, deadline=timeout
-        )
+        # Manual retry loop to honor max_retries parameter
         def generate_with_retry():
-            model = genai.GenerativeModel(model_name=model)
-            return model.generate_content(
-                full_prompt,
-                generation_config=generation_config,
-                safety_settings=safety_settings,
-            )
+            import time
+            last_error = None
+
+            for attempt in range(max_retries):
+                try:
+                    # Use the new Gen AI client for Imagen image generation
+                    client = genai.Client()
+                    return client.models.generate_images(
+                        model=model,
+                        prompt=full_prompt,
+                        config=generation_config,
+                        safety_settings=safety_settings,
+                    )
+                except Exception as e:
+                    last_error = e
+                    if attempt < max_retries - 1:  # Don't sleep on last attempt
+                        wait_time = min(2 ** attempt, 30)  # Exponential backoff, capped at 30s
+                        print(f"[uz0] Imagen retry in {wait_time}s (attempt {attempt + 1}/{max_retries})")
+                        time.sleep(wait_time)
+
+            # If we get here, all retries failed
+            raise last_error
 
         try:
             # Generate content
@@ -297,15 +308,17 @@ class ImagenNode:
         # Convert to ComfyUI tensor
         tensor = ImageConverter.pil_to_tensor(images)
 
-        # Estimate cost (Imagen 4 pricing varies by model)
-        cost_per_image = {
-            "imagen-4.0-generate-001": 0.025,
-            "imagen-4.0-ultra-generate-001": 0.08,
-            "imagen-4.0-fast-generate-001": 0.008,
-        }
+        # Estimate cost using centralized pricing
+        from ...core.cost_estimator import CostEstimator
 
-        estimated_cost = number_of_images * cost_per_image.get(model, 0.025)
-        cost_estimate = f"${estimated_cost:.4f} (estimated)"
+        cost_estimator = CostEstimator()
+        estimated_cost = cost_estimator.estimate(
+            provider="gemini",
+            model=model,
+            n=number_of_images,
+            operation="image_generation"
+        )
+        cost_estimate = cost_estimator.format_cost(estimated_cost)
 
         # Prepare generation info
         generation_info = json.dumps(
@@ -418,22 +431,22 @@ class ImagenNode:
         # safety settings than Gemini text models
         settings = []
 
-        # Map safety levels to thresholds
+        # Map safety levels to current Imagen API values
         level_mapping = {
-            "block_most": "BLOCK_ALL",
-            "block_few": "BLOCK_SOME",
-            "block_some": "BLOCK_FEW",
+            "block_most": "block_low_and_above",
+            "block_some": "block_medium_and_above",
+            "block_few": "block_only_high",
         }
 
-        threshold = level_mapping.get(safety_filter_level, "BLOCK_FEW")
+        threshold = level_mapping.get(safety_filter_level, "block_medium_and_above")
 
         # Person generation settings
-        allow_adult = person_generation == "allow_adult"
+        person_generation_setting = "allow_adult" if person_generation == "allow_adult" else "dont_allow"
 
-        # This would be adjusted based on actual Imagen API documentation
+        # Return settings matching current Imagen API structure
         return {
-            "threshold": threshold,
-            "allow_adult_content": allow_adult,
+            "safetySetting": threshold,
+            "personGeneration": person_generation_setting,
         }
 
     def _enhance_prompt_with_gemini(self, prompt: str, api_key: str) -> str:
@@ -467,7 +480,28 @@ class ImagenNode:
         """Process Imagen response to extract images"""
         images = []
 
-        if hasattr(response, "candidates"):
+        # Handle new Gen AI client response format for generate_images
+        if hasattr(response, 'generated_images'):
+            for generated_image in response.generated_images:
+                # Extract image from the new response structure
+                if hasattr(generated_image, 'image') and hasattr(generated_image.image, 'bytes_'):
+                    img_data = generated_image.image.bytes_
+                    img = Image.open(BytesIO(img_data))
+
+                    # Resize to target dimensions if needed
+                    if img.size != (width, height):
+                        img = img.resize(
+                            (width, height), Image.Resampling.LANCZOS
+                        )
+
+                    # Convert to RGB if needed
+                    if img.mode != "RGB":
+                        img = img.convert("RGB")
+
+                    images.append(img)
+
+        # Fallback to old format for backward compatibility
+        elif hasattr(response, "candidates"):
             for candidate in response.candidates:
                 if hasattr(candidate, "content") and hasattr(
                     candidate.content, "parts"
@@ -476,7 +510,6 @@ class ImagenNode:
                         if hasattr(part, "inline_data") and part.inline_data:
                             # Extract image from inline data
                             import base64
-                            from io import BytesIO
 
                             img_data = base64.b64decode(part.inline_data.data)
                             img = Image.open(BytesIO(img_data))
@@ -484,7 +517,7 @@ class ImagenNode:
                             # Resize to target dimensions if needed
                             if img.size != (width, height):
                                 img = img.resize(
-                                    (width, height), Image.LANCZOS
+                                    (width, height), Image.Resampling.LANCZOS
                                 )
 
                             # Convert to RGB if needed

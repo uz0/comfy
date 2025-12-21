@@ -1,5 +1,5 @@
 # Development Makefile for uz0/comfy
-.PHONY: help install dev-install format lint type-check test check clean build serve
+.PHONY: help install dev-install format lint type-check test check clean build status dev ci
 
 # Default target
 help:
@@ -45,9 +45,9 @@ type-check:
 # Testing
 test:
 	@echo "Running basic tests..."
-	python -m py_compile core/**/*.py || (echo "❌ Core modules failed compilation" && exit 1)
-	python -m py_compile nodes/**/*.py || (echo "❌ Node modules failed compilation" && exit 1)
-	python -c "import __init__; print('✅ Package imports successfully')" || (echo "❌ Package import failed" && exit 1)
+	find core -name '*.py' -exec python -m py_compile {} + || (echo "❌ Core modules failed compilation" && exit 1)
+	find nodes -name '*.py' -exec python -m py_compile {} + || (echo "❌ Node modules failed compilation" && exit 1)
+	python -c "from nodes import NODE_CLASS_MAPPINGS; print('✅ Package imports successfully')" || (echo "❌ Package import failed" && exit 1)
 	@echo "✅ All tests passed"
 
 check: format-check lint type-check test

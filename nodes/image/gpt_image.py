@@ -12,6 +12,7 @@ Features:
 
 import base64
 import json
+import time
 import warnings
 from io import BytesIO
 from typing import Any, Dict, List, Optional, Tuple
@@ -21,7 +22,7 @@ import torch
 from PIL import Image
 
 from ...core.api_client import retry_on_failure, validate_input
-from ...core.config import APIKeyManager
+from ...core.config import api_key_manager
 from ...core.exceptions import APIError, ContentFilterError, ValidationError
 from ...core.image_utils import ImageConverter
 
@@ -144,7 +145,6 @@ class GPTImageNode:
             "n": lambda x: max(1, min(10, int(x))),
         },
     )
-    @retry_on_failure(max_retries=2, delay=2.0)
     def generate(
         self,
         operation: str,
@@ -202,8 +202,8 @@ class GPTImageNode:
         """
         # Get API configuration
         try:
-            api_key = APIKeyManager.get_key("openai", api_key)
-            api_base = APIKeyManager.get_endpoint("openai", api_base)
+            api_key = api_key_manager.get_key("openai", api_key)
+            api_base = api_key_manager.get_endpoint("openai", api_base)
         except Exception as e:
             raise ValidationError(f"API configuration error: {str(e)}")
 
@@ -356,7 +356,8 @@ class GPTImageNode:
                     retry_after = float(
                         response.headers.get("Retry-After", 30)
                     )
-                    warnings.warn(f"Rate limited, waiting {retry_after}s")
+                    warnings.warn(f"Rate limited, waiting {retry_after}s", stacklevel=2)
+                    time.sleep(retry_after)
                     continue
                 elif response.status_code >= 500:
                     last_error = APIError(
@@ -383,11 +384,14 @@ class GPTImageNode:
                 last_error = APIError(f"Request failed: {str(e)}")
                 continue
 
-        if "last_error" in locals() and last_error:
-            raise last_error
+        else:
+            # Loop exhausted without success
+            if last_error:
+                raise last_error
+            raise APIError("Max retries exceeded without response")
 
-        # Parse response and process images
-        if not result or "data" not in result or not result["data"]:
+        # Parse response and process images (only reached via break)
+        if "data" not in result or not result["data"]:
             raise APIError("Invalid response format from API")
 
         images = []
@@ -416,9 +420,14 @@ class GPTImageNode:
                 except Exception as e:
                     raise APIError(f"Failed to decode base64 image: {str(e)}")
 
-            # Convert to RGB if needed
+            # Convert to RGB if needed, but preserve alpha channel for transparent PNGs
             if img.mode != "RGB":
-                img = img.convert("RGB")
+                if background == "transparent" and output_format == "png":
+                    # Keep alpha channel for transparent PNGs
+                    if img.mode != "RGBA":
+                        img = img.convert("RGBA")
+                else:
+                    img = img.convert("RGB")
 
             # Resize to target size if specified
             if size != "auto" and "x" in size:

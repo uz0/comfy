@@ -3,6 +3,8 @@ Robust API client with retry logic, rate limiting, and timeout handling.
 """
 
 import asyncio
+import functools
+import inspect
 import time
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
@@ -177,8 +179,10 @@ class APIClient:
                             trouble.error(
                                 f"Client error {response.status}: {error_text[:200]}"
                             )
-                            raise Exception(
-                                f"API Error {response.status}: {error_text}"
+                            raise APIError(
+                                f"Client error {response.status}",
+                                status_code=response.status,
+                                response_data={"error": error_text[:500]},
                             )
 
                         response.raise_for_status()
@@ -197,10 +201,86 @@ class APIClient:
                 await asyncio.sleep(self._get_delay(attempt))
 
         trouble.error(f"All {self.retry_config.max_retries} retries exhausted")
-        raise last_exception or Exception("Max retries exceeded")
+        raise last_exception or APIError("Max retries exceeded")
 
     async def get(self, endpoint: str, **kwargs) -> Dict:
         return await self.request("GET", endpoint, **kwargs)
 
     async def post(self, endpoint: str, **kwargs) -> Dict:
         return await self.request("POST", endpoint, **kwargs)
+
+
+# Decorators for use in other modules
+def retry_on_failure(max_retries: int = 3, delay: float = 1.0):
+    """Decorator to retry function calls on failure with exponential backoff."""
+    def decorator(func):
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            last_exception = None
+
+            for attempt in range(max_retries + 1):
+                try:
+                    return await func(*args, **kwargs)
+                except Exception as e:
+                    last_exception = e
+                    if attempt < max_retries:
+                        wait_time = delay * (2 ** attempt)
+                        print(f"[uz0] Retrying in {wait_time:.1f}s (attempt {attempt + 1}/{max_retries})")
+                        await asyncio.sleep(wait_time)
+                    # If we're on the last attempt, break and raise after the loop
+
+            raise last_exception or Exception("Max retries exceeded")
+
+        @functools.wraps(func)
+        def sync_wrapper(*args, **kwargs):
+            last_exception = None
+
+            for attempt in range(max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    last_exception = e
+                    if attempt < max_retries:
+                        wait_time = delay * (2 ** attempt)
+                        print(f"[uz0] Retrying in {wait_time:.1f}s (attempt {attempt + 1}/{max_retries})")
+                        time.sleep(wait_time)
+                    # If we're on the last attempt, break and raise after the loop
+
+            raise last_exception or Exception("Max retries exceeded")
+
+        # Return appropriate wrapper based on whether function is async
+        if asyncio.iscoroutinefunction(func):
+            return async_wrapper
+        else:
+            return sync_wrapper
+
+    return decorator
+
+
+def validate_input(**validators):
+    """Decorator to validate function inputs.
+
+    Args:
+        **validators: Dict mapping parameter names to validation functions
+    """
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            # Get function signature to map args to parameter names
+            sig = inspect.signature(func)
+            bound_args = sig.bind(*args, **kwargs)
+            bound_args.apply_defaults()
+
+            # Validate each parameter
+            for param_name, validator in validators.items():
+                if param_name in bound_args.arguments:
+                    value = bound_args.arguments[param_name]
+                    if not validator(value):
+                        raise ValueError(f"Invalid value for {param_name}: {value}")
+
+            # Call original function
+            result = func(*args, **kwargs)
+            return result
+
+        return wrapper
+    return decorator

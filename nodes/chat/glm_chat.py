@@ -13,6 +13,7 @@ Features:
 
 import json
 import re
+import time
 import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -190,7 +191,6 @@ class GLMChatNode:
             "tools_json": lambda x: x.strip() if x else "",
         },
     )
-    @retry_on_failure(max_retries=2, delay=1.0)
     def chat(
         self,
         user_prompt: str,
@@ -407,6 +407,7 @@ class GLMChatNode:
 
         # Make request with retry logic
         last_error = None
+        result = None
         for attempt in range(max_retries):
             try:
                 response = requests.post(
@@ -425,7 +426,8 @@ class GLMChatNode:
                     retry_after = float(
                         response.headers.get("Retry-After", 30)
                     )
-                    warnings.warn(f"Rate limited, waiting {retry_after}s")
+                    warnings.warn(f"Rate limited, waiting {retry_after}s", stacklevel=2)
+                    time.sleep(retry_after)
                     continue
                 elif response.status_code >= 500:
                     last_error = APIError(
@@ -452,11 +454,14 @@ class GLMChatNode:
                 last_error = APIError(f"Request failed: {str(e)}")
                 continue
 
-        if "last_error" in locals() and last_error:
-            raise last_error
+        else:
+            # Loop completed without break - all retries exhausted
+            if last_error:
+                raise last_error
+            raise APIError("Max retries exceeded without response")
 
-        # Parse response
-        if not result or "choices" not in result or not result["choices"]:
+        # Parse response (only reached via break)
+        if "choices" not in result or not result["choices"]:
             raise APIError("Invalid response format from API")
 
         choice = result["choices"][0]

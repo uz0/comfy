@@ -21,7 +21,7 @@ from google.generativeai.types import HarmBlockThreshold, HarmCategory
 from PIL import Image
 
 from ...core.api_client import retry_on_failure, validate_input
-from ...core.config import APIKeyManager
+from ...core.config import api_key_manager
 from ...core.exceptions import APIError, ContentFilterError, ValidationError
 from ...core.image_utils import ImageConverter
 
@@ -200,7 +200,7 @@ class GeminiChatNode:
         """
         # Get API configuration
         try:
-            api_key = APIKeyManager.get_key("gemini", api_key)
+            api_key = api_key_manager.get_key("gemini", api_key)
         except Exception as e:
             raise ValidationError(f"API configuration error: {str(e)}")
 
@@ -301,9 +301,9 @@ class GeminiChatNode:
                 # Replay conversation history
                 for i, msg in enumerate(conversation_history):
                     if i % 2 == 0:  # User message
-                        chat.history.append(genai.types.user_role(msg))
+                        chat.history.append({"role": "user", "parts": [{"text": msg}]})
                     else:  # Assistant message
-                        chat.history.append(genai.types.model_role(msg))
+                        chat.history.append({"role": "model", "parts": [{"text": msg}]})
 
                 # Send current message
                 response = chat.send_message(content)
@@ -325,7 +325,9 @@ class GeminiChatNode:
 
             # Estimate token usage (Gemini doesn't always provide token counts)
             tokens_used = self._estimate_tokens(
-                full_user_prompt, response_text
+                full_user_prompt, response_text,
+                has_images=images is not None,
+                image_count=len(pil_images) if images is not None else 0
             )
 
         except Exception as e:
@@ -432,16 +434,15 @@ class GeminiChatNode:
 
         return settings
 
-    def _estimate_tokens(self, prompt: str, response: str) -> int:
+    def _estimate_tokens(self, prompt: str, response: str, has_images: bool = False, image_count: int = 0) -> int:
         """Estimate token usage (simplified calculation)"""
         # Rough estimation: ~4 characters per token for English text
         prompt_tokens = len(prompt) // 4
         response_tokens = len(response) // 4
 
         # Add some overhead for images and processing
-        image_tokens = (
-            257 * 8 if hasattr(self, "has_images") and self.has_images else 0
-        )
+        # Gemini uses ~258 tokens per image tile
+        image_tokens = 258 * image_count if has_images else 0
 
         return prompt_tokens + response_tokens + image_tokens
 

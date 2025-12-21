@@ -18,8 +18,8 @@ import torch
 from google.generativeai.types import HarmBlockThreshold, HarmCategory
 from PIL import Image
 
-from ...core.api_client import retry_on_failure, validate_input
-from ...core.config import APIKeyManager
+from ...core.api_client import validate_input
+from ...core.config import api_key_manager
 from ...core.exceptions import APIError, ContentFilterError, ValidationError
 from ...core.image_utils import ImageConverter
 
@@ -121,14 +121,12 @@ class NanoBananaNode:
     CATEGORY = "uz0/API Image"
 
     @validate_input(
-        required_fields=["user_prompt"],
         validators={
             "user_prompt": lambda x: x.strip() if x else "",
             "system_prompt": lambda x: x.strip() if x else "",
             "batch_count": lambda x: max(1, min(4, int(x))),
         },
     )
-    @retry_on_failure(max_retries=2, delay=2.0)
     def generate(
         self,
         operation: str,
@@ -181,7 +179,7 @@ class NanoBananaNode:
         """
         # Get API configuration
         try:
-            api_key = APIKeyManager.get_key("gemini", api_key)
+            api_key = api_key_manager.get_key("gemini", api_key)
         except Exception as e:
             raise ValidationError(f"API configuration error: {str(e)}")
 
@@ -193,8 +191,15 @@ class NanoBananaNode:
 
         # Collect all reference images
         reference_images = []
-        for i in range(1, 6):
-            img_tensor = locals().get(f"reference_image_{i}")
+        reference_tensors = [
+            reference_image_1,
+            reference_image_2,
+            reference_image_3,
+            reference_image_4,
+            reference_image_5,
+        ]
+
+        for img_tensor in reference_tensors:
             if img_tensor is not None:
                 ref_imgs = ImageConverter.tensor_to_pil(img_tensor)
                 reference_images.extend(ref_imgs)
@@ -299,10 +304,17 @@ class NanoBananaNode:
         # Convert to ComfyUI tensor
         tensor = ImageConverter.pil_to_tensor(images)
 
-        # Estimate cost (rough calculation)
-        # Gemini Flash image generation ~$0.039 per image
-        estimated_cost = batch_count * 0.039
-        cost_estimate = f"${estimated_cost:.4f} (estimated)"
+        # Estimate cost using centralized pricing
+        from ...core.cost_estimator import CostEstimator
+
+        cost_estimator = CostEstimator()
+        estimated_cost = cost_estimator.estimate(
+            provider="gemini",
+            model=model,
+            operation="image_generation",
+            count=batch_count
+        )
+        cost_estimate = cost_estimator.format_cost(estimated_cost)
 
         # Prepare generation info
         generation_info = json.dumps(

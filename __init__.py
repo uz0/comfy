@@ -1,7 +1,7 @@
 """
 uz0/comfy - Premium ComfyUI Custom Nodes for API-based Image Generation and Chat
 
-Version: 0.1.0
+Version: See __version__ variable
 
 This package provides high-quality ComfyUI custom nodes for:
 - API Image Nodes: Nano Banana (Gemini), Imagen, GPT Image, CogView-4
@@ -16,8 +16,6 @@ All nodes feature:
 """
 
 from .core.version import __version__, get_version, get_version_info
-
-__version__ = __version__
 
 # Chat nodes
 from .nodes.chat.gemini_chat import GeminiChatNode
@@ -79,7 +77,6 @@ __all__ = [
     "WEB_DIRECTORY",
 ]
 
-__version__ = "1.0.0"
 __author__ = "uz0"
 __description__ = (
     "Premium ComfyUI custom nodes for API-based image generation and chat"
