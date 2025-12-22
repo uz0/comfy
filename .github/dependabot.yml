@@ -1,0 +1,31 @@
+# Dependabot configuration for uz0/comfy
+version: 2
+updates:
+  # Track dependencies for the main package
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "uz0-dev"
+    assignees:
+      - "uz0-dev"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+
+  # Track GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    reviewers:
+      - "uz0-dev"
+    assignees:
+      - "uz0-dev"
+    commit-message:
+      prefix: "ci"
+      include: "scope"

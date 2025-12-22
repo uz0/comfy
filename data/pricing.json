@@ -1,0 +1,83 @@
+{
+    "last_updated": "2024-12-19",
+    "currency": "USD",
+    "exchange_rates": {
+        "USD": 1.0,
+        "EUR": 0.92,
+        "CNY": 7.2,
+        "RUB": 90.0,
+        "GBP": 0.79
+    },
+    "providers": {
+        "openai": {
+            "models": {
+                "gpt-image-1": {
+                    "1024x1024": 0.040,
+                    "1024x1792": 0.080,
+                    "1792x1024": 0.080
+                },
+                "gpt-image-1.5": {
+                    "1024x1024": 0.080,
+                    "1024x1792": 0.120,
+                    "1792x1024": 0.120
+                },
+                "gpt-4o": {
+                    "input_1k": 0.0025,
+                    "output_1k": 0.01
+                },
+                "gpt-4o-mini": {
+                    "input_1k": 0.00015,
+                    "output_1k": 0.0006
+                },
+                "gpt-4-turbo": {
+                    "input_1k": 0.01,
+                    "output_1k": 0.03
+                }
+            }
+        },
+        "gemini": {
+            "models": {
+                "gemini-2.5-flash-image": {
+                    "per_image": 0.039
+                },
+                "imagen-4.0-generate-001": {
+                    "1024x1024": 0.032,
+                    "1536x1536": 0.072,
+                    "2048x2048": 0.128
+                },
+                "gemini-2.5-flash": {
+                    "input_1k": 0.000075,
+                    "output_1k": 0.0003
+                },
+                "gemini-2.5-pro": {
+                    "input_1k": 0.00125,
+                    "output_1k": 0.005
+                }
+            }
+        },
+        "zhipuai": {
+            "models": {
+                "cogview-4-250304": {
+                    "standard": 0.02,
+                    "hd": 0.04
+                },
+                "glm-4": {
+                    "input_1k": 0.001,
+                    "output_1k": 0.002
+                },
+                "glm-4.5": {
+                    "input_1k": 0.0015,
+                    "output_1k": 0.003
+                },
+                "glm-4.6": {
+                    "input_1k": 0.002,
+                    "output_1k": 0.004
+                },
+                "glm-4.6v": {
+                    "input_1k": 0.0025,
+                    "output_1k": 0.005
+                }
+            }
+        }
+    }
+}

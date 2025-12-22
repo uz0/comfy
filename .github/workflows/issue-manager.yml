@@ -1,0 +1,173 @@
+name: Issue Manager
+
+# Run on issue creation and comment
+on:
+  issues:
+    types: [opened, closed]
+  issue_comment:
+    types: [created]
+
+jobs:
+  # Add labels based on issue content
+  auto-label:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    steps:
+    - name: Auto-label issue
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const issue = context.payload.issue;
+          const title = issue.title.toLowerCase();
+          const body = (issue.body || '').toLowerCase();
+          const content = title + ' ' + body;
+
+          const labels = [];
+
+          // Bug reports
+          if (content.includes('bug') || content.includes('error') || content.includes('crash') || content.includes('broken')) {
+            labels.push('bug');
+          }
+
+          // Feature requests
+          if (content.includes('feature') || content.includes('enhancement') || content.includes('add') || content.includes('new')) {
+            labels.push('enhancement');
+          }
+
+          // Documentation
+          if (content.includes('docs') || content.includes('documentation') || content.includes('readme') || content.includes('guide')) {
+            labels.push('documentation');
+          }
+
+          // Installation/setup issues
+          if (content.includes('install') || content.includes('setup') || content.includes('configuration') || content.includes('config')) {
+            labels.push('installation');
+          }
+
+          // Performance issues
+          if (content.includes('slow') || content.includes('performance') || content.includes('memory') || content.includes('speed')) {
+            labels.push('performance');
+          }
+
+          // Add labels if any were identified
+          if (labels.length > 0) {
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              labels: labels
+            });
+          }
+
+  # Auto-assign issues to maintainers after labeling
+  auto-assign:
+    runs-on: ubuntu-latest
+    needs: auto-label
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    steps:
+    - name: Auto-assign issue
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const issue = context.payload.issue;
+          const maintainers = ['uz0-dev'];
+
+          // Auto-assign bug reports to maintainers
+          if (issue.labels.some(label => label.name.toLowerCase().includes('bug'))) {
+            await github.rest.issues.addAssignees({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              assignees: maintainers
+            });
+          }
+
+  # Welcome message for new contributors
+  welcome:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    steps:
+    - name: Check if first-time contributor
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const issue = context.payload.issue;
+          const creator = issue.user.login;
+
+          // Check if this is the creator's first issue
+          const { data: issues } = await github.rest.issues.listForRepo({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            creator: creator,
+            state: 'all'
+          });
+
+          // If this is their first issue, post a welcome message
+          if (issues.length === 1) {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `👋 Welcome @${creator}! Thanks for opening your first issue in uz0/comfy!
+
+📖 **Getting Started**: Check out our [CONTRIBUTING.md](https://github.com/uz0/comfy/blob/main/CONTRIBUTING.md) for development guidelines.
+
+🐛 **Bug Reports**: Please include:
+- ComfyUI version
+- Python version
+- Operating system
+- Steps to reproduce
+- Error messages (if any)
+
+✨ **Feature Requests**: Please describe:
+- What you want to add/change
+- Why it would be useful
+- How you envision it working
+
+🤝 **Want to contribute?** We'd love your help! Check our [development guide](https://github.com/uz0/comfy/blob/main/CONTRIBUTING.md#development-workflow) for how to get started.
+
+We'll review your issue as soon as possible. Thanks for contributing to uz0/comfy! 🚀`
+            });
+          }
+
+  # Link related issues
+  link-related:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issue_comment'
+    steps:
+    - name: Link related issues
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const comment = context.payload.comment;
+          const body = comment.body.toLowerCase();
+
+          // Look for issue references like #123
+          const issueRefs = body.match(/#(\d+)/g);
+
+          if (issueRefs && issueRefs.length > 0) {
+            const currentIssueNumber = context.issue.number;
+
+            // Deduplicate references to avoid duplicate comments
+            const uniqueRefs = [...new Set(issueRefs)];
+
+            for (const ref of uniqueRefs) {
+              const referencedIssueNumber = parseInt(ref.substring(1));
+
+              // Don't link to self
+              if (referencedIssueNumber !== currentIssueNumber) {
+                try {
+                  // Add a comment linking the issues
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: referencedIssueNumber,
+                    body: `📎 **Related Issue**: This issue was referenced in #${currentIssueNumber}`
+                  });
+                } catch (error) {
+                  // Issue might not exist or be inaccessible
+                  console.log(`Could not link to issue ${referencedIssueNumber}:`, error.message);
+                }
+              }
+            }
+          }

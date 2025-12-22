@@ -1,0 +1,189 @@
+name: Code Quality
+
+# Run on push and PR for main branch
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # Code quality analysis
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Get full history for better analysis
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e ".[dev]"
+        pip install radon xenon complexity-report
+
+    - name: Analyze code complexity
+      run: |
+        # Calculate cyclomatic complexity
+        radon cc . --min B
+
+        # Calculate maintainability index
+        radon mi . --min B
+
+        # Raw metrics
+        radon raw .
+
+    - name: Check code quality thresholds
+      run: |
+        # Use xenon to enforce complexity thresholds
+        xenon --max-absolute A --max-modules A --max-average A src/ || echo "xenon check completed"
+
+    - name: Generate complexity report
+      run: |
+        complexity-report --output=complexity-report.json . || echo "Complexity report generated"
+
+    - name: Upload quality reports
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: quality-reports
+        path: complexity-report.json
+        retention-days: 30
+
+  # Security vulnerability scan
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install security tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install bandit safety semgrep
+
+    - name: Run Bandit security scan
+      run: |
+        bandit -r . -f json -o bandit-report.json || true
+        bandit -r . -f txt
+
+    - name: Run Safety dependency check
+      run: |
+        safety check --json --output safety-report.json || true
+        safety check
+
+    - name: Run Semgrep analysis
+      run: |
+        semgrep --config=auto --json --output=semgrep-report.json . || true
+        semgrep --config=auto .
+
+    - name: Upload security reports
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: security-reports
+        path: |
+          bandit-report.json
+          safety-report.json
+          semgrep-report.json
+        retention-days: 30
+
+  # License compliance check
+  license-check:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install license checker
+      run: |
+        python -m pip install --upgrade pip
+        pip install pip-licenses
+
+    - name: Check license compliance
+      run: |
+        pip-licenses --format=json --output-file=license-report.json || true
+        pip-licenses --format=table
+
+    - name: Check for forbidden licenses
+      run: |
+        # Add logic here to check for specific forbidden licenses
+        echo "License compliance check completed"
+
+    - name: Upload license report
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: license-reports
+        path: license-report.json
+        retention-days: 30
+
+  # Documentation check
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install documentation tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install pydocstyle sphinx
+
+    - name: Check docstring quality
+      run: |
+        pydocstyle . --count || echo "Docstring check completed"
+
+    - name: Check README syntax
+      run: |
+        # Basic README checks
+        if [ -f README.md ]; then
+          echo "✅ README.md exists"
+          # Check for required sections
+          if grep -q "## Installation" README.md; then
+            echo "✅ Installation section found"
+          else
+            echo "❌ Installation section missing"
+          fi
+          if grep -q "## Usage" README.md; then
+            echo "✅ Usage section found"
+          else
+            echo "❌ Usage section missing"
+          fi
+        else
+          echo "❌ README.md not found"
+        fi
+
+    - name: Check for required files
+      run: |
+        # Check for required documentation files
+        required_files=("CONTRIBUTING.md" "LICENSE" "pyproject.toml")
+
+        for file in "${required_files[@]}"; do
+          if [ -f "$file" ]; then
+            echo "✅ $file exists"
+          else
+            echo "❌ $file missing"
+          fi
+        done

@@ -1,0 +1,16 @@
+# Core dependencies
+aiohttp>=3.9.2
+requests>=2.32.0
+Pillow>=10.0.0
+numpy>=1.24.0
+torch>=2.6.0
+
+# API SDKs
+openai>=1.30.0
+google-generativeai>=0.5.0
+zhipuai>=2.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+
+# Optional dependencies moved to pyproject.toml

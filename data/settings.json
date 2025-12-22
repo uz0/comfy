@@ -1,0 +1,11 @@
+{
+    "default_currency": "USD",
+    "enable_cost_tracking": true,
+    "max_retry_attempts": 3,
+    "default_timeout": 120,
+    "log_level": "info",
+    "ui_theme": "purple",
+    "api_keys": {},
+    "api_bases": {},
+    "last_updated": "2024-12-19"
+}

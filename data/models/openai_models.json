@@ -1,0 +1,63 @@
+{
+    "provider": "openai",
+    "last_updated": "2024-12-19",
+    "models": [
+        {
+            "id": "gpt-image-1",
+            "name": "DALL-E 3 (GPT Image)",
+            "type": "image",
+            "capabilities": ["text_to_image", "image_edit"],
+            "max_size": "1024x1792",
+            "pricing": {
+                "1024x1024": 0.040,
+                "1024x1792": 0.080,
+                "1792x1024": 0.080
+            }
+        },
+        {
+            "id": "gpt-image-1.5",
+            "name": "DALL-E 3 HD (GPT Image 1.5)",
+            "type": "image",
+            "capabilities": ["text_to_image", "high_quality"],
+            "max_size": "1024x1024",
+            "pricing": {
+                "1024x1024": 0.080,
+                "1024x1792": 0.120,
+                "1792x1024": 0.120
+            }
+        },
+        {
+            "id": "gpt-4o",
+            "name": "GPT-4o",
+            "type": "chat",
+            "capabilities": ["text", "vision", "function_calling"],
+            "context_window": 128000,
+            "pricing": {
+                "input_1k": 0.0025,
+                "output_1k": 0.01
+            }
+        },
+        {
+            "id": "gpt-4o-mini",
+            "name": "GPT-4o Mini",
+            "type": "chat",
+            "capabilities": ["text", "vision", "function_calling"],
+            "context_window": 128000,
+            "pricing": {
+                "input_1k": 0.00015,
+                "output_1k": 0.0006
+            }
+        },
+        {
+            "id": "gpt-4-turbo",
+            "name": "GPT-4 Turbo",
+            "type": "chat",
+            "capabilities": ["text", "vision", "function_calling"],
+            "context_window": 128000,
+            "pricing": {
+                "input_1k": 0.01,
+                "output_1k": 0.03
+            }
+        }
+    ]
+}
