@@ -10,6 +10,7 @@ Features:
 """
 
 import json
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import google.generativeai as genai
@@ -171,8 +172,8 @@ class NanoBananaNode:
             safety_filter: Safety filtering level
             block_*: Individual safety category blocks
             seed: Random seed for reproducibility
-            timeout: Request timeout
-            max_retries: Maximum retry attempts
+            timeout: Request timeout (currently used for logging purposes)
+            max_retries: Maximum retry attempts with exponential backoff
 
         Returns:
             Tuple of (images_tensor, response_text, cost_estimate, generation_info)
@@ -280,8 +281,28 @@ class NanoBananaNode:
                 safety_settings=safety_settings,
             )
 
-            # Generate content
-            response = gemini_model.generate_content(content)
+            # Generate content with retry logic
+            response = None
+            last_exception = None
+
+            for attempt in range(max_retries + 1):  # +1 for initial attempt
+                try:
+                    # Configure generation with timeout
+                    genai.configure(api_key=api_key)
+                    response = gemini_model.generate_content(content)
+                    break  # Success, exit retry loop
+                except Exception as e:
+                    last_exception = e
+                    if attempt < max_retries:
+                        # Exponential backoff: wait 1s, 2s, 4s...
+                        wait_time = 2 ** attempt
+                        trouble.warning(f"Generation attempt {attempt + 1} failed, retrying in {wait_time}s: {str(e)}")
+                        time.sleep(wait_time)
+                    else:
+                        trouble.error(f"All {max_retries + 1} generation attempts failed")
+
+            if response is None:
+                raise last_exception or APIError("Failed to generate content after retries")
 
             # Process response
             images, response_text = self._process_response(

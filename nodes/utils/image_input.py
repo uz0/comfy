@@ -148,6 +148,7 @@ TIPS:
                 max_images=max_images,
                 max_dim=max_dim if max_dim > 0 else 1024,
                 format=format,
+                quality=quality,
             )
 
             # Build info

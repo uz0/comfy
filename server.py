@@ -200,6 +200,8 @@ class PaymentWebhookHandler:
                 # Use constant-time comparison to prevent timing attacks
                 sig_parts = {}
                 for part in signature.split(','):
+                    if '=' not in part:
+                        continue  # Skip malformed parts
                     key, value = part.split('=', 1)
                     sig_parts[key] = value
 
@@ -275,7 +277,12 @@ class PaymentWebhookHandler:
                 resource = data.get("resource", {})
                 payment_status = resource.get("status", "")
                 payment_id = resource.get("id", "")
-                amount = float(resource.get("amount", {}).get("total", 0))
+                # Safe amount conversion with error handling
+                try:
+                    amount_str = resource.get("amount", {}).get("total", "0")
+                    amount = float(amount_str)
+                except (ValueError, TypeError):
+                    amount = 0.0
                 currency = resource.get("amount", {}).get("currency", "USD")
                 customer_id = resource.get("payer", {}).get("payer_id", "")
 
@@ -293,7 +300,12 @@ class PaymentWebhookHandler:
                 payment_data = data.get("event", {}).get("data", {})
                 payment_status = payment_data.get("status", "")
                 payment_id = payment_data.get("code", "")
-                amount = float(payment_data.get("amount", {}).get("amount", 0))
+                # Safe amount conversion with error handling
+                try:
+                    amount_str = payment_data.get("amount", {}).get("amount", "0")
+                    amount = float(amount_str)
+                except (ValueError, TypeError):
+                    amount = 0.0
                 currency = payment_data.get("amount", {}).get("currency", "USD")
                 customer_id = payment_data.get("metadata", {}).get("customer_id", "")
 

@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from pydantic import ValidationError
+
 
 @dataclass
 class ProviderConfig:
@@ -150,8 +152,8 @@ class APIKeyManager:
 
         # Basic format checks for different providers
         if provider == "openai":
-            # OpenAI keys start with 'sk-'
-            return key.startswith("sk-") and len(key) > 40
+            # OpenAI keys start with 'sk-' or 'sk-proj-'
+            return (key.startswith("sk-") or key.startswith("sk-proj-")) and len(key) > 40
         elif provider == "gemini":
             # Gemini keys are typically long alphanumeric strings
             return (

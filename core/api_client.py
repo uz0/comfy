@@ -265,7 +265,7 @@ def validate_input(**validators):
     """
     def decorator(func):
         @functools.wraps(func)
-        def wrapper(*args, **kwargs):
+        def sync_wrapper(*args, **kwargs):
             # Get function signature to map args to parameter names
             sig = inspect.signature(func)
             bound_args = sig.bind(*args, **kwargs)
@@ -275,12 +275,45 @@ def validate_input(**validators):
             for param_name, validator in validators.items():
                 if param_name in bound_args.arguments:
                     value = bound_args.arguments[param_name]
-                    if not validator(value):
-                        raise ValueError(f"Invalid value for {param_name}: {value}")
+                    result = validator(value)
+                    # Handle two cases: boolean return (validation only) vs transformed value
+                    if isinstance(result, bool):
+                        if not result:
+                            raise ValueError(f"Invalid value for {param_name}: {value}")
+                    else:
+                        # Assume transformed value, preserve it
+                        bound_args.arguments[param_name] = result
 
             # Call original function
-            result = func(*args, **kwargs)
-            return result
+            return func(*args, **kwargs)
 
-        return wrapper
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            # Get function signature to map args to parameter names
+            sig = inspect.signature(func)
+            bound_args = sig.bind(*args, **kwargs)
+            bound_args.apply_defaults()
+
+            # Validate each parameter
+            for param_name, validator in validators.items():
+                if param_name in bound_args.arguments:
+                    value = bound_args.arguments[param_name]
+                    result = validator(value)
+                    # Handle two cases: boolean return (validation only) vs transformed value
+                    if isinstance(result, bool):
+                        if not result:
+                            raise ValueError(f"Invalid value for {param_name}: {value}")
+                    else:
+                        # Assume transformed value, preserve it
+                        bound_args.arguments[param_name] = result
+
+            # Call original async function
+            return await func(*args, **kwargs)
+
+        # Return appropriate wrapper based on function type
+        if inspect.iscoroutinefunction(func):
+            return async_wrapper
+        else:
+            return sync_wrapper
+
     return decorator

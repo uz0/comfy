@@ -11,6 +11,7 @@ Features:
 """
 
 import json
+import time
 import warnings
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -145,7 +146,6 @@ class GeminiChatNode:
             "chat_history": lambda x: x.strip() if x else "",
         },
     )
-    @retry_on_failure(max_retries=2, delay=1.0)
     def chat(
         self,
         user_prompt: str,
@@ -264,6 +264,9 @@ class GeminiChatNode:
         # Add text content
         content.append(full_user_prompt)
 
+        # Initialize pil_images list
+        pil_images = []
+
         # Add images if provided
         if images is not None:
             pil_images = ImageConverter.tensor_to_pil(images)
@@ -286,31 +289,89 @@ class GeminiChatNode:
             except Exception as e:
                 warnings.warn(f"Failed to process files: {str(e)}")
 
+        # Retry logic for API calls
+        last_exception = None
+        delay = 1.0
+
+        for attempt in range(max_retries + 1):
+            try:
+                # Initialize model
+                gemini_model = genai.GenerativeModel(
+                    model_name=model,
+                    generation_config=generation_config,
+                    safety_settings=gemini_safety_settings,
+                )
+
+                # Start chat if we have history
+                if conversation_history:
+                    chat = gemini_model.start_chat(history=[])
+
+                    # Replay conversation history with validation and normalization
+                    normalized_history = []
+                    for i, entry in enumerate(conversation_history):
+                        try:
+                            # Handle different entry formats
+                            if isinstance(entry, dict):
+                                # Entry is already structured with role
+                                if "role" in entry and "content" in entry:
+                                    role = entry["role"]
+                                    content = entry["content"]
+                                    # Normalize role names
+                                    if role.lower() in ["user", "human", "prompt"]:
+                                        normalized_role = "user"
+                                    elif role.lower() in ["assistant", "model", "ai", "bot"]:
+                                        normalized_role = "model"
+                                    else:
+                                        trouble.warning(f"Unknown role '{role}' in chat history entry {i}, skipping")
+                                        continue
+
+                                    normalized_history.append({
+                                        "role": normalized_role,
+                                        "content": str(content)
+                                    })
+                                else:
+                                    trouble.warning(f"Invalid structured entry in chat history at index {i}, skipping")
+                                    continue
+                            elif isinstance(entry, str):
+                                # Entry is a simple string, assume alternating pattern
+                                role = "user" if i % 2 == 0 else "model"
+                                normalized_history.append({
+                                    "role": role,
+                                    "content": entry
+                                })
+                            else:
+                                trouble.warning(f"Unsupported entry type in chat history at index {i}, skipping")
+                                continue
+                        except Exception as e:
+                            trouble.warning(f"Error processing chat history entry {i}: {str(e)}, skipping")
+                            continue
+
+                    # Apply normalized history to chat
+                    for entry in normalized_history:
+                        chat.history.append({
+                            "role": entry["role"],
+                            "parts": [{"text": entry["content"]}]
+                        })
+
+                    # Send current message
+                    response = chat.send_message(content)
+                else:
+                    # Direct generation for new conversation
+                    response = gemini_model.generate_content(content)
+
+                break  # Success, exit retry loop
+
+            except Exception as e:
+                last_exception = e
+                if attempt < max_retries:
+                    wait_time = delay * (2 ** attempt)
+                    trouble.warning(f"Retrying in {wait_time:.1f}s (attempt {attempt + 1}/{max_retries}): {str(e)}")
+                    time.sleep(wait_time)
+                else:
+                    trouble.error(f"All {max_retries} retry attempts failed")
+                    raise last_exception
+
         try:
-            # Initialize model
-            gemini_model = genai.GenerativeModel(
-                model_name=model,
-                generation_config=generation_config,
-                safety_settings=gemini_safety_settings,
-            )
-
-            # Start chat if we have history
-            if conversation_history:
-                chat = gemini_model.start_chat(history=[])
-
-                # Replay conversation history
-                for i, msg in enumerate(conversation_history):
-                    if i % 2 == 0:  # User message
-                        chat.history.append({"role": "user", "parts": [{"text": msg}]})
-                    else:  # Assistant message
-                        chat.history.append({"role": "model", "parts": [{"text": msg}]})
-
-                # Send current message
-                response = chat.send_message(content)
-            else:
-                # Direct generation for new conversation
-                response = gemini_model.generate_content(content)
-
             # Process response
             response_text = ""
             if hasattr(response, "text"):

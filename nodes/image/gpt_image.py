@@ -138,9 +138,8 @@ class GPTImageNode:
     CATEGORY = "uz0/API Image"
 
     @validate_input(
-        required_fields=["user_prompt"],
         validators={
-            "user_prompt": lambda x: x.strip() if x else "",
+            "user_prompt": lambda x: x.strip() if x and x.strip() else (_ for _ in ()).throw(ValueError("user_prompt is required")),
             "system_prompt": lambda x: x.strip() if x else "",
             "n": lambda x: max(1, min(10, int(x))),
         },

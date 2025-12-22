@@ -23,7 +23,7 @@ class ImageConverter:
     # Maximum dimensions for different APIs
     MAX_DIMENSIONS = {
         "openai": {"max_size": 2048, "max_pixels": 2048 * 2048},
-        "zhipu": {"max_size": 2048, "max_pixels": 2**21},  # ~2 million pixels
+        "zhipuai": {"max_size": 2048, "max_pixels": 2**21},  # ~2 million pixels
         "gemini": {"max_size": 4096, "max_pixels": 4096 * 4096},
     }
 
@@ -374,6 +374,7 @@ def prepare_images_for_api(
     max_images: int = 5,
     max_dim: int = 1024,
     format: str = "PNG",
+    quality: int = 95,
 ) -> List[str]:
     """
     Prepare batch images for API submission.
@@ -383,6 +384,7 @@ def prepare_images_for_api(
         max_images: Maximum images to process
         max_dim: Resize limit
         format: Output format
+        quality: Quality for JPEG/WEBP (0-100)
 
     Returns:
         List of base64-encoded images
@@ -392,6 +394,6 @@ def prepare_images_for_api(
     result = []
     for img in pil_images:
         img = resize_for_api(img, max_dim)
-        result.append(pil_to_base64(img, format))
+        result.append(pil_to_base64(img, format, quality))
 
     return result

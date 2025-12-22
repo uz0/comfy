@@ -296,6 +296,9 @@ class CogViewNode:
         if last_error:
             raise last_error
 
+        if not result:
+            raise APIError("No result returned from API after retries")
+
         # Parse response
         if not result or "data" not in result or not result["data"]:
             raise APIError("Invalid response format from API")

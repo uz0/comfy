@@ -120,13 +120,12 @@ app.registerExtension({
     _applySettings(settings) {
         // Apply settings to the UI
         for (const [key, value] of Object.entries(settings)) {
-            if (key.startsWith("uz0.")) {
-                const settingId = key;
-                try {
-                    app.ui.settings.setSettingValue(settingId, value);
-                } catch (e) {
-                    console.warn(`[uz0] Failed to apply setting ${key}:`, e);
-                }
+            // Normalize keys to the UI setting id by prepending "uz0." when missing
+            const settingId = key.startsWith("uz0.") ? key : `uz0.${key}`;
+            try {
+                app.ui.settings.setSettingValue(settingId, value);
+            } catch (e) {
+                console.warn(`[uz0] Failed to apply setting ${key} (${settingId}):`, e);
             }
         }
     },
@@ -273,9 +272,19 @@ app.registerExtension({
             const dataBlob = new Blob([dataStr], { type: "application/json" });
 
             const link = document.createElement('a');
-            link.href = URL.createObjectURL(dataBlob);
+            const blobUrl = URL.createObjectURL(dataBlob);
+            link.href = blobUrl;
             link.download = "uz0-comfy-settings.json";
+
+            // Append to DOM for better compatibility
+            document.body.appendChild(link);
             link.click();
+
+            // Clean up: revoke blob URL and remove link element
+            setTimeout(() => {
+                URL.revokeObjectURL(blobUrl);
+                document.body.removeChild(link);
+            }, 100);
         } catch (e) {
             console.error("[uz0] Export failed:", e);
             alert("Failed to export settings.");

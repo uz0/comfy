@@ -254,8 +254,8 @@ class GLMChatNode:
         """
         # Get API configuration
         try:
-            api_key = APIKeyManager.get_key("zhipu", api_key)
-            api_base = APIKeyManager.get_endpoint("zhipu", api_base)
+            api_key = APIKeyManager.get_key("zhipuai", api_key)
+            api_base = APIKeyManager.get_endpoint("zhipuai", api_base)
         except Exception as e:
             raise ValidationError(f"API configuration error: {str(e)}")
 
@@ -276,12 +276,14 @@ class GLMChatNode:
                 {"role": "system", "content": system_prompt.strip()}
             )
 
-        # Parse chat history
+        # Parse chat history (filter out any existing system messages)
         if chat_history.strip():
             try:
                 history = json.loads(chat_history.strip())
                 if isinstance(history, list):
-                    messages.extend(history)
+                    # Filter out system messages from history to prevent duplication
+                    filtered_history = [msg for msg in history if msg.get("role") != "system"]
+                    messages.extend(filtered_history)
                 else:
                     warnings.warn("Invalid chat history format, ignoring")
             except json.JSONDecodeError:
@@ -471,9 +473,10 @@ class GLMChatNode:
         reasoning_content = message.get("reasoning_content", "")
         tool_calls = json.dumps(message.get("tool_calls", []))
 
-        # Update chat history
+        # Update chat history (filter out system messages before persisting)
         messages.append({"role": "assistant", "content": response_text})
-        updated_history = json.dumps(messages)
+        filtered_messages = [msg for msg in messages if msg.get("role") != "system"]
+        updated_history = json.dumps(filtered_messages)
 
         # Token usage
         usage = result.get("usage", {})

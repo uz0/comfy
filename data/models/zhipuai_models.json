@@ -40,7 +40,7 @@
             "name": "GLM-4.6",
             "type": "chat",
             "capabilities": ["text", "vision", "reasoning", "web_search"],
-            "context_window": 128000,
+            "context_window": 200000,
             "features": ["thinking_mode", "web_search"],
             "pricing": {
                 "input_1k": 0.002,
@@ -48,11 +48,11 @@
             }
         },
         {
-            "id": "glm-4.6v",
-            "name": "GLM-4.6V (Vision)",
+            "id": "glm-4.5v",
+            "name": "GLM-4.5V (Vision)",
             "type": "chat",
             "capabilities": ["text", "vision", "image_understanding", "reasoning"],
-            "context_window": 8192,
+            "context_window": 128000,
             "max_images": 5,
             "pricing": {
                 "input_1k": 0.0025,

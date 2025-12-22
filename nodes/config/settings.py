@@ -75,7 +75,7 @@ USEFUL FOR:
                         "has_api_key": has_key,
                         "api_key_preview": (
                             mask_api_key(config.get_api_key(provider))
-                            if has_key
+                            if has_key and show_api_keys
                             else None
                         ),
                         "api_base": config.get_api_base(provider),

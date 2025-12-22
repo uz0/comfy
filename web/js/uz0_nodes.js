@@ -94,6 +94,12 @@ app.registerExtension({
             // Add custom class for CSS targeting
             if (this.constructor?.name) {
                 this.constructor._uz0Name = `uz0_${this.constructor.name}`;
+
+                // Apply CSS classes to the DOM element
+                if (this.domElement) {
+                    this.domElement.classList.add('uz0_node');
+                    this.domElement.classList.add(this.constructor._uz0Name);
+                }
             }
 
             // Style specific inputs if enhancement is enabled
